@@ -331,6 +331,7 @@
   var lightClock = reduce ? 99 : 0;
   var snowOn = !reduce;
   var tNow = 0;
+  var framesDrawn = 0;
 
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -353,9 +354,10 @@
   /* ---------- 渲染 ---------- */
   var groundCache = null, groundKey = '';
 
-  function frame(now) {
+  function frame(now, manual) {
     var dt = Math.min(0.05, (now - (frame.prev || now)) / 1000);
     frame.prev = now;
+    framesDrawn++;
     tNow += dt;
     lightClock += dt;
     dist += (distTarget - dist) * Math.min(1, dt * 6);
@@ -472,7 +474,7 @@
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    requestAnimationFrame(frame);
+    if (!manual) requestAnimationFrame(frame);
   }
 
   /* ---------- 交互 ---------- */
@@ -541,6 +543,14 @@
   resize();
   setTimeout(dropHint, 7000);
   requestAnimationFrame(frame);
+
+  // 兜底：标签页处于后台时 rAF 不触发，先静态渲染一帧全亮画面
+  setTimeout(function () {
+    if (framesDrawn < 2) {
+      lightClock = 3;
+      frame(performance.now(), true);
+    }
+  }, 900);
 })();
 </script>
 </body>
